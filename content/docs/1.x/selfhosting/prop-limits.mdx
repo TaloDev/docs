@@ -1,0 +1,92 @@
+---
+description: Learn how to change the prop key and value limits on your self-hosted Talo backend.
+title: Prop limits
+seoTitle: Self-hosting prop limits
+---
+
+Talo stores most props as a `varchar` key/value pair. The width of each prop column is read from the database and used as the validation limit.
+
+A prop that is too long comes back with `PROP_KEY_TOO_LONG` or `PROP_VALUE_TOO_LONG`.
+
+## Default limits
+
+| Table                            | Key | Value                        |
+| -------------------------------- | --- | ---------------------------- |
+| `player_prop`                    | 128 | 512                          |
+| `leaderboard_entry_prop`         | 128 | 512                          |
+| `game_feedback_prop`             | 128 | 512                          |
+| `game_channel_prop`              | 128 | 512                          |
+| `game_channel_storage_prop`      | 128 | 512                          |
+| `player_alias_subscription_prop` | 128 | 512                          |
+| `scheduled_game_config_change`   | 128 | 4,096 (environment variable) |
+
+## Increasing limits
+
+You can increase prop limits by widening their associated database columns:
+
+```sql
+alter table player_prop
+  drop index idx_playerprop_key_value,
+  drop index player_prop_key_index,
+  add index idx_playerprop_key_value (`key`(191), `value`(191)),
+  add index player_prop_key_index (`key`(191)),
+  modify `key` varchar(1000) not null,
+  modify `value` varchar(4000) not null;
+```
+
+The first four lines rebuild the indexes. An index can hold up to 3,072 bytes, which is 768 utf8mb4 characters in total. By convention, we index only the first 191 characters of each text column.
+
+The last two lines widen `key` to 1,000 characters and `value` to 4,000.
+
+<Callout type='warn'>
+  Widening a large table can create downtime.
+</Callout>
+
+Three tables need the index changed as well as the column, in the same shape:
+
+- `player_prop`
+- `leaderboard_entry_prop`
+- `game_channel_storage_prop`
+
+The other four need only a column change, because none of them indexes a text column.
+
+Check the index names with `show create table` before you run anything.
+
+<Callout type='info'>
+  To apply a limit change, you will need to restart your Talo backend container.
+</Callout>
+
+### What SQL cannot do
+
+- Live config values are capped at 16,383 characters, the maximum size of a `text` column.
+- Prop values are capped at 16,383 characters, the maximum size of a `varchar` column.
+
+## Live config
+
+Live config props live in a JSON column, so no prop column sets their width.
+
+Live config key limits are derived from the width of the `scheduled_game_config_change.key` column.
+
+Live config values follow the `PROP_MAX_LIVE_CONFIG_VALUE_LENGTH` environment variable, described below.
+
+## Event props
+
+Event props live in ClickHouse, which has no prop width. Events can create `META_*` props that apply to players, so event props share the `player_prop` width limits.
+
+## Environment variables
+
+### `PROP_MAX_LIVE_CONFIG_VALUE_LENGTH`
+
+Caps the length of a live config value. The default is 4,096 and the maximum is 16,383 (see [what SQL cannot do](#what-sql-cannot-do)).
+
+```bash
+PROP_MAX_LIVE_CONFIG_VALUE_LENGTH=8000
+```
+
+### `PROP_MAX_ARRAY_LENGTH`
+
+Caps how many values one array key (suffixed by `[]`) can hold. The default is 1,000. The cap is applied to each individual array key being stored or updated.
+
+```bash
+PROP_MAX_ARRAY_LENGTH=2500
+```
