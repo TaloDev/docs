@@ -1,7 +1,8 @@
 {
   "pages": [
     "overview",
-    "configuration"
+    "configuration",
+    "prop-limits"
   ],
   "title": "Self-hosting",
   "icon": "selfhosting"
