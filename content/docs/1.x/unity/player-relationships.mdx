@@ -188,7 +188,12 @@ A missing or null list targets all confirmed subscribers, while an empty list ta
 
 <ScopeBadges scope='playerRelationships' write />
 
-Only subscribers can revoke subscriptions - the player being subscribed to cannot remove their subscribers. When a bidirectional subscription is revoked, the reciprocal relationship is automatically deleted.
+Players on either side of the relationship can delete the subscription:
+
+- The subscriber can delete the subscription they created.
+- The player being subscribed to can delete an incoming subscription.
+
+When a bidirectional subscription is deleted, the reciprocal relationship is automatically deleted.
 
 You can unsubscribe in two ways:
 
@@ -205,6 +210,17 @@ await Talo.PlayerRelationships.UnsubscribeFrom(targetAliasId);
 // revoke a specific subscription
 await Talo.PlayerRelationships.RevokeSubscription(subscription.id);
 ```
+
+### Declining subscription requests
+
+Removing an unconfirmed incoming request is a decline. Pass the alias ID of the player who sent the request to `Talo.PlayerRelationships.DeclineSubscriptionFrom()`:
+
+```csharp
+// remove the pending request from its requester
+await Talo.PlayerRelationships.DeclineSubscriptionFrom(requesterAliasId);
+```
+
+This returns `false` if the player has no pending request from that alias. `OnRelationshipRequestDeclined` fires for the player whose request was declined.
 
 ## Querying relationships
 
@@ -304,7 +320,7 @@ async void OnRelationshipRequestReceived(PlayerAlias playerAlias)
 
 ### OnRelationshipRequestCancelled
 
-Emitted when an unconfirmed relationship request is deleted by either the requester or recipient.
+Emitted when an unconfirmed relationship request is cancelled. Not emitted when the player being subscribed to declines the request.
 
 ```csharp
 void Start()
@@ -315,6 +331,22 @@ void Start()
 void OnRequestCancelled(PlayerAlias playerAlias)
 {
 	Debug.Log($"Request with {playerAlias.identifier} was cancelled");
+}
+```
+
+### OnRelationshipRequestDeclined
+
+Emitted when the player you sent a relationship request to declines it.
+
+```csharp
+void Start()
+{
+	Talo.PlayerRelationships.OnRelationshipRequestDeclined += OnRequestDeclined;
+}
+
+void OnRequestDeclined(PlayerAlias playerAlias)
+{
+	Debug.Log($"{playerAlias.identifier} declined your request");
 }
 ```
 

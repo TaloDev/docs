@@ -177,6 +177,95 @@ Channel members will receive this when storage props are created, updated or del
 | ----------------------- | ------------------- |
 | Yes                     | `read:gameChannels` |
 
+## Player relationships
+
+### Request received
+
+This response is sent to a player when they receive a subscription request from another player. The subscription stays unconfirmed until the player confirms it.
+
+```typescript
+{
+	"res": "v1.player-relationships.subscription-created",
+	"data": {
+		"subscription": PlayerAliasSubscription
+	}
+}
+```
+
+| Authentication required | Scopes                     |
+| ----------------------- | -------------------------- |
+| Yes                     | `read:playerRelationships` |
+
+### Subscription confirmed
+
+This response is sent to the player who created a subscription request when the player being subscribed to confirms it. For bidirectional relationships, the reciprocal subscription is confirmed at the same time.
+
+```typescript
+{
+	"res": "v1.player-relationships.subscription-confirmed",
+	"data": {
+		"subscription": PlayerAliasSubscription
+	}
+}
+```
+
+| Authentication required | Scopes                     |
+| ----------------------- | -------------------------- |
+| Yes                     | `read:playerRelationships` |
+
+### Subscription deleted
+
+This response is sent to both players when a subscription is deleted. For bidirectional relationships, `reciprocalSubscription` carries the subscription on the other side of the relationship.
+
+```typescript
+{
+	"res": "v1.player-relationships.subscription-deleted",
+	"data": {
+		"subscription": PlayerAliasSubscription
+		"reciprocalSubscription": PlayerAliasSubscription | null
+	}
+}
+```
+
+| Authentication required | Scopes                     |
+| ----------------------- | -------------------------- |
+| Yes                     | `read:playerRelationships` |
+
+### Subscription declined
+
+This response is sent to the player who sent a relationship request when the player being subscribed to deletes it. The player who declines gets no response for their own action.
+
+```typescript
+{
+	"res": "v1.player-relationships.subscription-declined",
+	"data": {
+		"subscription": PlayerAliasSubscription
+	}
+}
+```
+
+| Authentication required | Scopes                     |
+| ----------------------- | -------------------------- |
+| Yes                     | `read:playerRelationships` |
+
+### Receiving a broadcast
+
+This response is sent to the confirmed subscribers of a player when that player broadcasts a message.
+
+```typescript
+{
+	"res": "v1.player-relationships.broadcast",
+	"data": {
+		"message": string
+		"playerAlias": PlayerAlias
+	}
+}
+```
+
+| Authentication required | Scopes                    |
+| ----------------------- | ------------------------- |
+| Yes                     | `read:playerBroadcasts`   |
+
 ## Live config
 
 ### Live config updated
@@ -274,6 +363,19 @@ type GameChannelStorageProp = {
   value: string
   createdBy: PlayerAlias
   lastUpdatedBy: PlayerAlias
+  createdAt: Date
+  updatedAt: Date
+}
+```
+
+```ts
+type PlayerAliasSubscription = {
+  id: number
+  subscriber: PlayerAlias
+  subscribedTo: PlayerAlias
+  confirmed: boolean
+  relationshipType: 'unidirectional' | 'bidirectional'
+  props: Prop[]
   createdAt: Date
   updatedAt: Date
 }
