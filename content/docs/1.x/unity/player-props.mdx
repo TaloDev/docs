@@ -17,9 +17,11 @@ You can also find a player by their ID using `Talo.Players.Find()`. Players retr
 
 ## Searching for players
 
-<ScopeBadges scope='players' read />
+<ScopeBadges scope='players' read search />
 
-You can use `Talo.Players.Search()` to query players. This function accepts a single `query` parameter that will search your playerbase for matching player IDs, alias identifiers or prop values. You can use this function to find players by their username, their ID or if they have a prop with a specific value.
+You can use `Talo.Players.Search()` to query players. The function takes a single `query` parameter and searches player IDs, alias identifiers, display names and prop values. An ID only matches when you pass the whole player ID.
+
+A search returns at most 25 players, ordered by `lastSeenAt`. For security, `count` is the number of players on the page (not the total number of matches).
 
 ```csharp
 private async void SearchPlayers()
@@ -27,7 +29,7 @@ private async void SearchPlayers()
 	try
 	{
 		var searchPage = await Talo.Players.Search("bob");
-		if (searchPage.count == 0)
+		if (searchPage.players.Length == 0)
 		{
 			Debug.Log("No players found");
 			return;
@@ -39,7 +41,13 @@ private async void SearchPlayers()
 			identifiers.Add(player.GetAlias().identifier);
 		}
 
-		Debug.Log($"Found {searchPage.count} results: {string.Join(", ", identifiers)}");
+		var summary = $"Showing {searchPage.players.Length} players: {string.Join(", ", identifiers)}";
+		if (!searchPage.isLastPage)
+		{
+			summary += " (more matches exist)";
+		}
+
+		Debug.Log(summary);
 	}
 	catch (Exception ex)
 	{

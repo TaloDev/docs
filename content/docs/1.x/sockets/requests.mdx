@@ -46,3 +46,23 @@ Players must be subscribed to the channel they are trying to send a message to a
 | Authentication required | Scopes               |
 | ----------------------- | -------------------- |
 | Yes                     | `write:gameChannels` |
+
+## Player relationships
+
+### Sending a broadcast
+
+This request sends a message to the confirmed subscribers of the current player. A missing or null `aliasIds` list targets every confirmed subscriber, and an empty list targets nobody. Up to 1000 alias IDs can be targeted.
+
+```typescript
+{
+	"req": "v1.player-relationships.broadcast",
+	"data": {
+		"message": string
+		"aliasIds": number[] | null | undefined
+	}
+}
+```
+
+| Authentication required | Scopes                   |
+| ----------------------- | ------------------------ |
+| Yes                     | `write:playerBroadcasts` |

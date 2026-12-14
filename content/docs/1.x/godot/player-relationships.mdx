@@ -176,7 +176,12 @@ Talo.player_relationships.broadcast_to("Hello, friends!", alias_ids)
 
 <ScopeBadges scope='playerRelationships' write />
 
-Only subscribers can revoke subscriptions - the player being subscribed to cannot remove their subscribers. When a bidirectional subscription is revoked, the reciprocal relationship is automatically deleted.
+Players on either side of the relationship can delete the subscription:
+
+- The subscriber can delete the subscription they created.
+- The player being subscribed to can delete an incoming subscription.
+
+When a bidirectional subscription is deleted, the reciprocal relationship is automatically deleted.
 
 You can unsubscribe in two ways:
 
@@ -193,6 +198,17 @@ await Talo.player_relationships.unsubscribe_from(target_alias_id)
 # revoke a specific subscription
 await Talo.player_relationships.revoke_subscription(subscription.id)
 ```
+
+### Declining subscription requests
+
+Removing an unconfirmed incoming request is a decline. Pass the alias ID of the player who sent the request to `Talo.player_relationships.decline_subscription_from()`:
+
+```gdscript
+# remove the pending request from its requester
+await Talo.player_relationships.decline_subscription_from(requester_alias_id)
+```
+
+This returns `false` if the player has no pending request from that alias. `relationship_request_declined` emits for the player whose request was declined.
 
 ## Querying relationships
 
@@ -298,7 +314,7 @@ func _on_relationship_request_received(player_alias: TaloPlayerAlias):
 
 ### relationship_request_cancelled
 
-Emitted when an unconfirmed relationship request is deleted by either the requester or recipient.
+Emitted when an unconfirmed relationship request is cancelled. Not emitted when the player being subscribed to declines the request.
 
 ```gdscript
 func _ready():
@@ -306,6 +322,18 @@ func _ready():
 
 func _on_request_cancelled(player_alias: TaloPlayerAlias):
 	print("Request with %s was cancelled" % player_alias.identifier)
+```
+
+### relationship_request_declined
+
+Emitted when the player you sent a relationship request to declines it.
+
+```gdscript
+func _ready():
+	Talo.player_relationships.relationship_request_declined.connect(_on_request_declined)
+
+func _on_request_declined(player_alias: TaloPlayerAlias):
+	print("%s declined your request" % player_alias.identifier)
 ```
 
 ### relationship_confirmed

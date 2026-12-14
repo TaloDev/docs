@@ -2,15 +2,18 @@ export function ScopeBadges({
   scope,
   read,
   write,
+  search,
 }: {
   scope: string
-  read: boolean
-  write: boolean
+  read?: boolean
+  write?: boolean
+  search?: boolean
 }) {
   return (
     <div className='my-4 flex items-center gap-2 text-sm font-semibold'>
       {read && <Badge scope={`read:${scope}`} />}
       {write && <Badge scope={`write:${scope}`} />}
+      {search && <Badge scope={`search:${scope}`} />}
     </div>
   )
 }
