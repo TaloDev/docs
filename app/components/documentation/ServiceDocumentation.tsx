@@ -11,6 +11,7 @@ type ScopeMap = {
   [scope: string]: {
     read: boolean
     write: boolean
+    search: boolean
   }
 }
 
@@ -106,13 +107,16 @@ export function ServiceDocumentation({
         const scopeMap = scopes.reduce((acc, scopeString) => {
           const [action, scope] = scopeString.split(':')
           if (!acc[scope]) {
-            acc[scope] = { read: false, write: false }
+            acc[scope] = { read: false, write: false, search: false }
           }
           if (action === 'read') {
             acc[scope].read = true
           }
           if (action === 'write') {
             acc[scope].write = true
+          }
+          if (action === 'search') {
+            acc[scope].search = true
           }
           return acc
         }, {} as ScopeMap)
@@ -147,8 +151,14 @@ export function ServiceDocumentation({
                   <Heading as='h4' id={slugify(`${routeTitle}-scopes`)}>
                     {scopes.length > 1 ? 'Required scopes' : 'Required scope'}
                   </Heading>
-                  {Object.entries(scopeMap).map(([scope, { read, write }]) => (
-                    <ScopeBadges key={scope} scope={scope} read={read} write={write} />
+                  {Object.entries(scopeMap).map(([scope, { read, write, search }]) => (
+                    <ScopeBadges
+                      key={scope}
+                      scope={scope}
+                      read={read}
+                      write={write}
+                      search={search}
+                    />
                   ))}
                 </>
               )}
